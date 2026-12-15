@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anime-library-index"
+version = "0.1.0"
+description = "Batch-tag a local anime image library with WD EVA02-Large Tagger v3 and search it by meaning"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "SuCicada" }]
+dependencies = [
+    "numpy",
+    "Pillow",
+    "onnxruntime",
+    "huggingface-hub",
+]
+
+[project.optional-dependencies]
+search = ["fastembed"]
+
+[project.scripts]
+anime-library-index = "anime_library_index.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
