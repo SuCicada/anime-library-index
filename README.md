@@ -68,6 +68,31 @@ anime-library-index search "海边的泳装" --predictions predictions.jsonl
 `search` prints JSON: the matched tags with similarity scores and image
 counts, and the top images with their rating and which tags matched.
 
+## How long will 10,000 images take?
+
+For a rough estimate, a [TagGUI comparison using the same WD model](https://github.com/jhc13/taggui/pull/297)
+reported about 1.8 seconds per image on CPU and 0.2 seconds with DirectML.
+At those rates 10,000 images would take **5 hours** and **33 minutes**,
+respectively. The report doesn't specify the GPU model. This CLI uses CUDA,
+so check your own mid-range GPU before planning a full run.
+
+Run `label` on 100 representative images with `--device cpu`, then with
+`--device cuda`. Use a fresh `--out` file for each run and check that
+`providers in use` includes `CUDAExecutionProvider` for the second one.
+Multiply the final `total_elapsed` by 100 to estimate seconds for 10,000
+images. This excludes model download and startup.
+
+The [ONNX file](https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3/tree/main)
+is about 1.26 GB. Allow extra RAM for decoding and square padding. A
+4,000-pixel long edge means at least 48 MB for the padded RGB canvas alone.
+CUDA also needs VRAM for model weights and inference buffers. The tagger
+processes one image at a time, but the path list and existing results
+still take RAM.
+
+To resume after Ctrl-C, reuse the same `--root` and `--out`. Each result
+is flushed immediately. Every recorded relative path is skipped, including
+errors, so retry a repaired image with a fresh output file.
+
 ## Model license
 
 The tagging model, `SmilingWolf/wd-eva02-large-tagger-v3`, is
