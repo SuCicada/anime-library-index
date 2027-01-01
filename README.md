@@ -68,6 +68,43 @@ anime-library-index search "海边的泳装" --predictions predictions.jsonl
 `search` prints JSON: the matched tags with similarity scores and image
 counts, and the top images with their rating and which tags matched.
 
+## Reading `predictions.jsonl`
+
+`label` appends one UTF-8 JSON object per line. Check for an `error` key
+before reading scores. Here are two invented records, one of each kind:
+
+```jsonl
+{"rel_path":"demo/kite.png","rating_scores":{"general":0.54,"sensitive":0.44,"questionable":0.02,"explicit":0.0},"rating":"general","rating_margin":0.1,"characters":{"kite_keeper":0.85,"wind_scout":0.6},"general_top":[["paper_kite",0.91],["wind",0.35]],"seconds":0.042}
+{"rel_path":"demo/torn.png","error":"ValueError: invalid image data"}
+```
+
+| Field on success | JSON type | Meaning |
+| --- | --- | --- |
+| `rel_path` | string | Image path relative to `--root`. |
+| `rating_scores` | object | Numeric scores for `general`, `sensitive`, `questionable` and `explicit`. |
+| `rating` | string | Name of the highest-scoring rating. |
+| `rating_margin` | number | Highest rating score minus the runner-up, calculated before rounding. |
+| `characters` | object | Character tag names mapped to numeric scores. |
+| `general_top` | array | Pairs of `[tag string, score number]`, highest score first. |
+| `seconds` | number | Time spent processing this image, in seconds. |
+
+On failure, the record contains only `rel_path` (string) and `error`
+(string with the exception type and message). `summarize` counts errors
+separately and `search` skips them.
+
+### Why a saved tag might be missing from search
+
+- [label.py](src/anime_library_index/label.py) stores character scores ≥ 0.05
+  and up to 40 general tags scoring ≥ 0.35. It applies these cutoffs before
+  rounding scores to four decimal places.
+- [summarize.py](src/anime_library_index/summarize.py) counts a character as
+  main at ≥ 0.85 (`CHAR_MAIN`). It flags rating margins < 0.15
+  (`REVIEW_MARGIN`) for review. The kite example qualifies with a margin of 0.1.
+- [tagsearch.py](src/anime_library_index/tagsearch.py) indexes all stored
+  general tags but only character scores ≥ 0.85. In the example, you can
+  look up `kite_keeper` as a character. The file also contains `wind_scout`,
+  but its score of 0.6 falls below the lookup threshold.
+
 ## How long will 10,000 images take?
 
 For a rough estimate, a [TagGUI comparison using the same WD model](https://github.com/jhc13/taggui/pull/297)
