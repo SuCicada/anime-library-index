@@ -31,4 +31,3 @@ class EmptySummaryTest(unittest.TestCase):
                         reader = csv.DictReader(stream)
                         self.assertIn("rel_path", reader.fieldnames or [], name)
                         self.assertEqual(list(reader), [], name)
-                        
